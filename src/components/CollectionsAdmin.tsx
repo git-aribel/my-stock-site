@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import CollectionOrder from "@/components/CollectionOrder";
 
 type Collection = {
   id: string;
@@ -17,7 +18,15 @@ type Item = {
   title: string;
   collection_id: string | null;
   preview_path: string | null;
+  collection_position?: number | null;
 };
+
+// Placed items first (1, 2, 3...), then the rest newest first
+function byPosition(a: Item, b: Item) {
+  const pa = a.collection_position ?? Infinity;
+  const pb = b.collection_position ?? Infinity;
+  return pa === pb ? 0 : pa - pb;
+}
 
 const CATS = [
   { value: "video", label: "Videos" },
@@ -55,21 +64,29 @@ export default function CollectionsAdmin() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [orderingId, setOrderingId] = useState<string | null>(null);
+  // false until supabase/collection_order.sql has been run
+  const [canOrder, setCanOrder] = useState(true);
 
   async function load() {
     const supabase = createClient();
-    const [{ data: cols }, { data: its }] = await Promise.all([
+    const itemQuery = (cols: string) =>
+      supabase.from("content_items").select(cols).order("created_at", { ascending: false });
+    const [{ data: cols }, first] = await Promise.all([
       supabase
         .from("collections")
         .select("id, name, category, description, cover_path, cover_item_id")
         .order("created_at", { ascending: false }),
-      supabase
-        .from("content_items")
-        .select("id, title, collection_id, preview_path")
-        .order("created_at", { ascending: false }),
+      itemQuery("id, title, collection_id, preview_path, collection_position"),
     ]);
+    let its = first.data;
+    // The position column doesn't exist yet: load without it
+    if (first.error) {
+      setCanOrder(false);
+      its = (await itemQuery("id, title, collection_id, preview_path")).data;
+    } else setCanOrder(true);
     setCollections((cols as Collection[]) ?? []);
-    setItems((its as Item[]) ?? []);
+    setItems((its as unknown as Item[]) ?? []);
   }
 
   useEffect(() => {
@@ -178,6 +195,20 @@ export default function CollectionsAdmin() {
     setBusyId(null);
   }
 
+  async function saveOrder(ids: string[]) {
+    const supabase = createClient();
+    const results = await Promise.all(
+      ids.map((id, i) =>
+        supabase.from("content_items").update({ collection_position: i + 1 }).eq("id", id),
+      ),
+    );
+    const failed = results.find((r) => r.error);
+    if (failed?.error) return failed.error.message;
+    const pos = new Map(ids.map((id, i) => [id, i + 1]));
+    setItems((prev) => prev.map((it) => (pos.has(it.id) ? { ...it, collection_position: pos.get(it.id) } : it)));
+    return null;
+  }
+
   async function handleDelete(c: Collection) {
     const ok = window.confirm(
       `Delete the collection "${c.name}"? Its items are kept, they just won't belong to a collection anymore.`,
@@ -264,9 +295,10 @@ export default function CollectionsAdmin() {
               ) : (
                 <div className="mt-3 divide-y divide-cocoa/15 border-y border-cocoa/15">
                   {list.map((c) => {
-                    const inside = items.filter(
-                      (i) => i.collection_id === c.id,
-                    );
+                    const inside = items
+                      .filter((i) => i.collection_id === c.id)
+                      .sort(byPosition);
+                    const ordering = orderingId === c.id;
                     const url = previewUrl(coverPathFor(c));
                     const working = busyId === c.id;
 
@@ -336,6 +368,16 @@ export default function CollectionsAdmin() {
                               </label>
 
                               <button
+                                type="button"
+                                onClick={() => setOrderingId(ordering ? null : c.id)}
+                                disabled={inside.length < 2}
+                                aria-expanded={ordering}
+                                className={`${smallBtn} disabled:opacity-40`}
+                              >
+                                {ordering ? "Done" : "Reorder items"}
+                              </button>
+
+                              <button
                                 onClick={() => handleDelete(c)}
                                 disabled={working}
                                 className="border border-red-800/40 px-3 py-1.5 text-[0.6rem] uppercase tracking-[0.2em] text-red-800 transition hover:bg-red-800/10 disabled:opacity-60"
@@ -345,6 +387,26 @@ export default function CollectionsAdmin() {
                             </div>
                           </div>
                         </div>
+
+                        {ordering && (
+                          <div className="mt-4 sm:ml-20">
+                            {canOrder ? (
+                              <CollectionOrder
+                                key={inside.map((i) => i.id).sort().join()}
+                                items={inside.map((i) => ({
+                                  id: i.id,
+                                  title: i.title,
+                                  previewUrl: previewUrl(i.preview_path),
+                                }))}
+                                onSave={saveOrder}
+                              />
+                            ) : (
+                              <p className="font-serif text-base text-red-800">
+                                Run supabase/collection_order.sql in the Supabase SQL editor first, then reload this page.
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

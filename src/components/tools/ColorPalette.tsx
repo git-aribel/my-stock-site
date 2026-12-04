@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   CURATED_DUOS,
   CURATED_PALETTES,
-  hexToRgb,
   isLight,
   nameColors,
   paletteFromImage,
@@ -161,20 +160,17 @@ export default function ColorPalette() {
       ctx.fillStyle = c;
       ctx.fillRect(x, y, w, h);
       const fg = isLight(c) ? "#36211b" : "#fbf7f0";
-      const [r, g, b] = hexToRgb(c);
       const pad = 64;
       const bottom = y + h - pad;
       ctx.fillStyle = fg;
       ctx.textBaseline = "alphabetic";
       ctx.font = `500 22px 'Jost', sans-serif`;
       ctx.letterSpacing = "3px";
-      ctx.fillText("RGB", x + pad, bottom);
-      ctx.fillText(`${r} ${g} ${b}`, x + pad + 90, bottom);
-      ctx.fillText("HEX", x + pad, bottom - 40);
-      ctx.fillText(c.toUpperCase(), x + pad + 90, bottom - 40);
+      ctx.fillText("HEX", x + pad, bottom);
+      ctx.fillText(c.toUpperCase(), x + pad + 90, bottom);
       ctx.letterSpacing = "0px";
       ctx.font = `500 80px 'Cormorant Garamond', serif`;
-      ctx.fillText(names[i], x + pad, bottom - 100, w - pad * 2);
+      ctx.fillText(names[i], x + pad, bottom - 60, w - pad * 2);
     });
     downloadCanvas(canvas, "color-palette.png");
   }
@@ -206,19 +202,12 @@ export default function ColorPalette() {
       const mid = top + half / 2;
       ctx.fillText(names[i], W / 2, mid + 10, W - 140);
 
-      // HEX and RGB, side by side under the name
-      const [r, g, b] = hexToRgb(c);
+      // HEX under the name
       ctx.letterSpacing = "0px";
       ctx.font = `500 34px 'Jost', sans-serif`;
-      ctx.textAlign = "right";
-      ctx.fillText("HEX", W / 2 - 20, mid + 85);
-      ctx.textAlign = "left";
-      ctx.fillText("RGB", W / 2 + 20, mid + 85);
+      ctx.fillText("HEX", W / 2, mid + 85);
       ctx.font = `34px 'Jost', sans-serif`;
-      ctx.textAlign = "right";
-      ctx.fillText(c.toUpperCase(), W / 2 - 20, mid + 130);
-      ctx.textAlign = "left";
-      ctx.fillText(`${r} ${g} ${b}`, W / 2 + 20, mid + 130);
+      ctx.fillText(c.toUpperCase(), W / 2, mid + 130);
     });
 
     // Small labels
@@ -355,7 +344,6 @@ export default function ColorPalette() {
             {[1, 0].map((i) => {
               const c = colors[i];
               const fg = colors[i === 1 ? 0 : 1];
-              const [r, g, b] = hexToRgb(c);
               return (
                 <div
                   key={i}
@@ -403,17 +391,9 @@ export default function ColorPalette() {
                     >
                       {names[i]}
                     </p>
-                    <div className="mt-4 flex justify-center gap-6 text-sm md:mt-6 md:text-lg" style={{ fontFamily: "'Jost', sans-serif" }}>
-                      <div className="text-right">
-                        <p className="font-medium">HEX</p>
-                        <p>{c.toUpperCase()}</p>
-                      </div>
-                      <div className="text-left">
-                        <p className="font-medium">RGB</p>
-                        <p>
-                          {r} {g} {b}
-                        </p>
-                      </div>
+                    <div className="mt-4 text-center text-sm md:mt-6 md:text-lg" style={{ fontFamily: "'Jost', sans-serif" }}>
+                      <p className="font-medium">HEX</p>
+                      <p>{c.toUpperCase()}</p>
                     </div>
                   </div>
                   {i === 0 && (
@@ -430,7 +410,6 @@ export default function ColorPalette() {
             {colors.map((c, i) => {
               const [col, row, span] = MOSAIC[i];
               const fg = isLight(c) ? "#36211b" : "#fbf7f0";
-              const [r, g, b] = hexToRgb(c);
               return (
                 <div
                   key={i}
@@ -471,10 +450,6 @@ export default function ColorPalette() {
                     <dl className="mt-3 grid w-fit grid-cols-[auto_auto] gap-x-5 gap-y-1 text-[0.6rem] tracking-[0.15em] md:mt-5 md:text-xs">
                       <dt>HEX</dt>
                       <dd>{c.toUpperCase()}</dd>
-                      <dt>RGB</dt>
-                      <dd>
-                        {r} {g} {b}
-                      </dd>
                     </dl>
                   </div>
                 </div>

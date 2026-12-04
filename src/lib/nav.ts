@@ -12,6 +12,7 @@ export const LIBRARY: NavGroup = {
     { href: "/templates", label: "Templates" },
     { href: "/images", label: "Images" },
     { href: "/stickers", label: "Stickers" },
+    { href: "/canva-101", label: "Canva 101" },
     { href: "/boards", label: "My boards", badge: "Members" },
   ],
 };

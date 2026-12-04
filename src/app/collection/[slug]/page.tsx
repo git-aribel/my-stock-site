@@ -28,11 +28,16 @@ async function CollectionView({
 
   const cat = CATEGORIES[collection.category];
 
-  const { data: rows } = await supabase
-    .from("content_items")
-    .select(ITEM_COLUMNS)
-    .eq("collection_id", collection.id)
+  // Your drag-and-drop order first (Admin -> Collections), then newest first.
+  // Falls back to newest first if supabase/collection_order.sql hasn't run yet.
+  const itemsQuery = () =>
+    supabase.from("content_items").select(ITEM_COLUMNS).eq("collection_id", collection.id);
+  const ordered = await itemsQuery()
+    .order("collection_position", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false });
+  const rows = ordered.error
+    ? (await itemsQuery().order("created_at", { ascending: false })).data
+    : ordered.data;
 
   // Non-members only see a small preview (none at all for templates)
   const { loggedIn, member } = await viewerIsMember(supabase);

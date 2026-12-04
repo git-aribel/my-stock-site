@@ -144,9 +144,19 @@ export function paletteFromImage(img: HTMLImageElement, count = 5): string[] {
 // palettes and the widely shared Coolors palettes listed by Venngage and
 // Design Your Way. Each is sorted lightest to darkest, so the tool's roles
 // (background, soft, accent, feature, text) line up.
-const PALETTES: { name: string; colors: string[] }[] = [
+// `names` (optional) gives each color its own name, in the same order.
+const PALETTES: { name: string; colors: string[]; names?: string[] }[] = [
   // Socials Bestie's own
   { name: "Vintage Postcard", colors: ["#f6f0e6", "#dcbdb8", "#8ea7bf", "#46608a", "#4a2f27"] },
+  // Added by Socials Bestie
+  { name: "Moss & Mahogany", colors: ["#6A6A53", "#4D342D", "#9B9879", "#EDE7DB", "#DDCCB7"], names: ["Moss", "Mahogany", "Olive", "Egg Shell", "Linen"] },
+  { name: "Oxblood Garden", colors: ["#D5A18A", "#AA5C56", "#928238", "#651F18", "#4F4824"], names: ["Powder Pink", "Clay Rose", "Golden Sage", "Oxblood", "Smoked Moss"] },
+  { name: "Butter & Berries", colors: ["#F5EFC6", "#4D0E12", "#A5BCD6", "#4A2E27", "#231815"], names: ["Transparent Yellow", "Sceptre Red", "Cerulean Blue", "Potting Soil", "Java Brown"] },
+  { name: "Wild Berry Mist", colors: ["#330511", "#BDC5CF", "#E7DAD4", "#F8F8EC", "#E3E0CF"], names: ["Wild Berry", "Cool Mist Blue", "Soft Rose Taupe", "Ivory Cream", "Warm Oat Beige"] },
+  { name: "Rock & Rose", colors: ["#FDFBF9", "#9CA9C8", "#CCAEB9", "#433F46", "#352827"], names: ["Matte White", "Rock Blue", "Delicate Rose Gold", "Matte Graphite", "Dark Taupe"] },
+  { name: "Luxury Elegance", colors: ["#F1ECE6", "#DDD5CD", "#B6A697", "#7D4047", "#2E2E2E"] },
+  { name: "Old Library", colors: ["#252C35", "#2C3A2C", "#DFD9C9", "#30261D", "#682422"], names: ["Midnight Blue", "Moss Green", "Ivory", "Umber", "Burgundy"] },
+  { name: "Gilded Gallery", colors: ["#402615", "#7D5E3C", "#878679", "#BEA683", "#D6C8B1"], names: ["Coffee Grounds", "Berkeley Hills", "Mountain Road", "Mojave Desert", "Almond Wisp"] },
   // Vintage (color-meanings.com)
   { name: "Butterfly Garden", colors: ["#7D7F4F", "#E7C675", "#E5DDD3", "#EBA398", "#98292A"] },
   { name: "Wild Rust", colors: ["#5C3A28", "#AF9784", "#527A84", "#DC7F70", "#A58199"] },
@@ -155,15 +165,6 @@ const PALETTES: { name: string; colors: string[] }[] = [
   { name: "Wallflowers", colors: ["#67783B", "#B5C9B1", "#DBDBDA", "#CB8A9D", "#AE9DBA"] },
   { name: "Coffeehouse", colors: ["#899E81", "#9AB19E", "#F7BDA5", "#D98A86", "#5E808C"] },
   { name: "Window Shopping", colors: ["#7CACB0", "#C6D09E", "#E0C79E", "#D8B8A9", "#867673"] },
-  // Popular Coolors palettes (Venngage, Design Your Way)
-  { name: "Lemon Meringue", colors: ["#003049", "#d62828", "#f77f00", "#fcbf49", "#eae2b7"] },
-  { name: "Modern Minimalist", colors: ["#264653", "#2A9D8F", "#E9C46A", "#F4A261", "#E76F51"] },
-  { name: "Candy Pink", colors: ["#355070", "#6d597a", "#b56576", "#e56b6f", "#eaac8b"] },
-  { name: "Bedazzled Blue", colors: ["#3d5a80", "#98c1d9", "#e0fbfc", "#ee6c4d", "#293241"] },
-  { name: "Sage & Indigo", colors: ["#033f63", "#28666e", "#7c9885", "#b5b682", "#fedc97"] },
-  { name: "Burnt Sienna", colors: ["#dd6e42", "#e8dab2", "#4f6d7a", "#c0d6df", "#eaeaea"] },
-  { name: "Paradise Pink", colors: ["#ef476f", "#ffd166", "#06d6a0", "#118ab2", "#073b4c"] },
-  { name: "Imperial Red", colors: ["#2b2d42", "#8d99ae", "#edf2f4", "#ef233c", "#d90429"] },
 ];
 
 export const CURATED_PALETTES = PALETTES.map((p) => ({
@@ -245,10 +246,20 @@ function toLab(hex: string): [number, number, number] {
 
 const NAMED_LAB = NAMED_COLORS.map(([name, hex]) => ({ name, lab: toLab(hex) }));
 
+// Colors that come with their own name in a ready-made palette
+const EXACT_NAMES = new Map(
+  PALETTES.flatMap((p) => (p.names ? p.colors.map((c, i) => [c.toLowerCase(), p.names![i]] as const) : [])),
+);
+
 // Names each color, never using the same name twice in one palette.
 export function nameColors(hexes: string[]): string[] {
   const used = new Set<string>();
   return hexes.map((hex) => {
+    const exact = EXACT_NAMES.get(hex.toLowerCase());
+    if (exact && !used.has(exact)) {
+      used.add(exact);
+      return exact;
+    }
     const lab = toLab(hex);
     const ranked = NAMED_LAB.map((n) => ({
       name: n.name,

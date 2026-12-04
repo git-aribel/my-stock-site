@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SERVICES } from "@/lib/services";
+import { GUIDES } from "@/lib/canva101";
 import { SITE_URL } from "@/lib/site";
 
 // The public pages Google should know about. Private pages (account, admin,
@@ -23,6 +24,8 @@ const PAGES: { path: string; priority: number; changeFrequency: "daily" | "weekl
   { path: "/welcome-offer", priority: 0.6, changeFrequency: "monthly" },
   { path: "/reviews", priority: 0.6, changeFrequency: "weekly" },
   { path: "/affiliates", priority: 0.5, changeFrequency: "monthly" },
+  { path: "/canva-101", priority: 0.7, changeFrequency: "weekly" },
+  ...GUIDES.map((g) => ({ path: `/canva-101/${g.slug}`, priority: 0.6, changeFrequency: "monthly" as const })),
   { path: "/faq", priority: 0.5, changeFrequency: "monthly" },
   { path: "/contact", priority: 0.4, changeFrequency: "yearly" },
   { path: "/license", priority: 0.3, changeFrequency: "yearly" },

@@ -797,3 +797,11 @@ select {
   --periwinkle: #46608a;
   --denim: #b9c8f2;
 }
+
+/* Canva 101: the soft grey-beige workspace behind the "pages" */
+.canva-workspace {
+  background-color: #ebe5dc;
+}
+:root[data-theme="dark"] .canva-workspace {
+  background-color: #1d130f;
+}
