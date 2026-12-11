@@ -73,13 +73,14 @@ async function Boards() {
         <div className="grid grid-cols-2 gap-6 md:grid-cols-3 lg:grid-cols-4">
           {cards.map((c) => (
             <Link key={c.id} href={`/boards/${c.id}`} className="lift group border border-cocoa/25 bg-paper p-2">
-              <div className="grid aspect-square grid-cols-2 gap-0.5 overflow-hidden bg-rose/30">
+              {/* Always four equal squares, whatever shape the previews are */}
+              <div className="grid aspect-square grid-cols-2 grid-rows-2 gap-0.5 overflow-hidden bg-rose/30">
                 {[0, 1, 2, 3].map((i) =>
                   c.covers[i] ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={c.covers[i]} alt="" className="h-full w-full object-cover" />
+                    <img key={i} src={c.covers[i]} alt="" className="h-full min-h-0 w-full min-w-0 object-cover" />
                   ) : (
-                    <span key={i} className="bg-rose/30" />
+                    <span key={i} className="min-h-0 bg-rose/30" />
                   ),
                 )}
               </div>
